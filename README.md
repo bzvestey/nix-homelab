@@ -13,7 +13,7 @@ Large shared libraries remain on TrueNAS NFS, reached over Tailscale.
 | `hl-node-00` | Raspberry Pi 5, 8 GiB / `10.15.4.6` | OpenTelemetry gateway, Prometheus, Loki, Tempo, Grafana; telemetry on a powered SSD |
 | `hl-node-01` | Raspberry Pi 5, 16 GiB / `10.15.4.4` | Pocket ID, Mailrise, Homarr, Donetick, CommaFeed, Wallos |
 | `hl-node-02` | Framework / `10.15.4.5` | Immich, Mealie, Tuwunel, Forgejo, Foundry, Tangled Knot, Tranquil PDS; one Forgejo runner |
-| `hl-node-03` | Framework / `10.15.4.7` | Jellyfin, Kavita, Vikunja, Print Farm Manager; one Forgejo runner |
+| `hl-node-03` | Framework / `10.15.4.7` | Jellyfin, Kavita, Vikunja, Print Farm Manager, Sure; one Forgejo runner |
 | `hl-node-04` | Framework / `10.15.4.9` | Deluge with Gluetun/port manager, Prowlarr, Radarr, Sonarr, Whisparr, SABnzbd, publication-manager; one Forgejo runner |
 
 Host identities are independent of their roles. Placement, addresses, permanent
@@ -284,6 +284,14 @@ After deployment, check `podman-print-farm-manager.service` and
 and run the backup job plus a `fleet-restore print-farm-manager-state
 --snapshot latest --rehearsal`. A rehearsal validates the payload without
 overwriting the running farm; it is not an end-to-end printer test.
+
+### Sure personal finance
+
+Sure is configured on `hl-node-03` at **https://sure.tailbc181.ts.net**, using
+the native Tailscale Service `svc:sure`. Its web and background-worker containers
+share local PostgreSQL, Redis, and uploaded-file storage; nothing is publicly
+exposed. See the [Sure runbook](docs/runbooks/sure.md) for initial registration,
+SimpleFIN connection, secret recovery, backups, and deployment verification.
 
 ## Updating versions
 

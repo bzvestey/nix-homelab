@@ -97,4 +97,34 @@ assert jobs.print-farm-manager-state.paths == [ "/var/lib/print-farm-manager" ];
 assert jobs.print-farm-manager-state.requiredPaths == [ "state/data/farm.db" ];
 assert !jobs.print-farm-manager-state.interruptsService;
 assert jobs.print-farm-manager-state.frequency == "hourly";
+assert lib.assertMsg (
+  containers ? sure && containers ? sure-worker
+) "Sure web and sync worker must be enabled";
+assert containers.sure.environment.BINDING == "127.0.0.1";
+assert containers.sure.environment.PORT == "3040";
+assert containers.sure.environment.RAILS_ASSUME_SSL == "true";
+assert containers.sure.environment.POSTHOG_FEEDBACK_ENABLED == "false";
+assert lib.all
+  (
+    name:
+    containers.${name}.environment.SMTP_ADDRESS == "mailrise.tailbc181.ts.net"
+    && containers.${name}.environment.SMTP_PORT == "25"
+    && containers.${name}.environment.SMTP_TLS_ENABLED == "false"
+    && containers.${name}.environment.EMAIL_SENDER == "sure@minastas.ninja"
+  )
+  [
+    "sure"
+    "sure-worker"
+  ];
+assert containers.sure.environmentFiles == [ "/run/secrets/sure-env" ];
+assert containers.sure.image == containers.sure-worker.image;
+assert lib.hasInfix "@sha256:" containers.sure.image;
+assert c.fleet.tailscaleServices.services.sure.upstream == "http://127.0.0.1:3040";
+assert lib.all (route: route.hostname != "sure.tailbc181.ts.net") c.fleet.ingress.routes;
+assert c.services.redis.servers.sure.bind == "127.0.0.1";
+assert !c.services.redis.servers.sure.openFirewall;
+assert jobs.sure-db.paths == [ "/var/lib/postgres-sure" ];
+assert builtins.elem "podman-sure-worker.service" jobs.sure-db.serviceUnits;
+assert builtins.elem "podman-sure-worker.service" jobs.sure-files.serviceUnits;
+assert c.sops.secrets.sure-env.mode == "0400";
 true

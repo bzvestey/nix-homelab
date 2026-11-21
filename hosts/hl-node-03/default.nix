@@ -5,7 +5,9 @@ in
 {
   imports = [
     ./disk-config.nix
+    ../../modules/services/sure
   ];
+  services.fleet.sure.enable = true;
   hardware.enableRedistributableFirmware = true;
   sops.secrets =
     lib.genAttrs

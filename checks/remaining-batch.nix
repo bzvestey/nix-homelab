@@ -35,6 +35,7 @@ assert
   builtins.attrNames c03.fleet.tailscaleServices.services == [
     "3dfarm"
     "audiobookshelf"
+    "sure"
   ];
 assert !(c04.fleet.preparedApplications.secretPaths ? tailscale-chaptarr-state-json);
 assert !(c03.fleet.preparedApplications.secretPaths ? tailscale-audiobookshelf-state-json);

@@ -31,7 +31,11 @@ let
 in
 assert lib.all quarantined (builtins.attrValues bootstrapConfigurations);
 assert builtins.attrNames c04.fleet.tailscaleServices.services == [ "chaptarr" ];
-assert builtins.attrNames c03.fleet.tailscaleServices.services == [ "audiobookshelf" ];
+assert
+  builtins.attrNames c03.fleet.tailscaleServices.services == [
+    "3dfarm"
+    "audiobookshelf"
+  ];
 assert !(c04.fleet.preparedApplications.secretPaths ? tailscale-chaptarr-state-json);
 assert !(c03.fleet.preparedApplications.secretPaths ? tailscale-audiobookshelf-state-json);
 assert !(c04.fleet.backup.jobs ? tailscale-chaptarr-state);

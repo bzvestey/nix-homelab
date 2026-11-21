@@ -78,4 +78,23 @@ assert !(c.fleet.tailscaleServiceProxy.proxies ? audiobookshelf);
 assert jobs.audiobookshelf-state.paths == [ "/var/lib/audiobookshelf" ];
 assert jobs.audiobookshelf-state.interruptsService;
 assert jobs.audiobookshelf-state.frequency == "*-*-* 06:00:00 America/Los_Angeles";
+assert lib.assertMsg (
+  containers ? print-farm-manager
+) "Storage role must enable Print Farm Manager";
+assert containers.print-farm-manager.ports == [ "127.0.0.1:3030:3000" ];
+assert lib.hasInfix "@sha256:" containers.print-farm-manager.image;
+assert
+  containers.print-farm-manager.volumes == [
+    "/var/lib/print-farm-manager/data:/app/server/data"
+    "/var/lib/print-farm-manager/gcode:/app/server/gcode"
+  ];
+assert c.fleet.tailscaleServices.services."3dfarm".upstream == "http://127.0.0.1:3030";
+assert
+  c.fleet.tailscaleServices.services."3dfarm".serviceUnit == "podman-print-farm-manager.service";
+assert !(c.fleet.tailscaleServiceProxy.proxies ? "3dfarm");
+assert lib.all (route: route.hostname != "3dfarm.tailbc181.ts.net") c.fleet.ingress.routes;
+assert jobs.print-farm-manager-state.paths == [ "/var/lib/print-farm-manager" ];
+assert jobs.print-farm-manager-state.requiredPaths == [ "state/data/farm.db" ];
+assert !jobs.print-farm-manager-state.interruptsService;
+assert jobs.print-farm-manager-state.frequency == "hourly";
 true

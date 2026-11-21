@@ -13,7 +13,7 @@ Large shared libraries remain on TrueNAS NFS, reached over Tailscale.
 | `hl-node-00` | Raspberry Pi 5, 8 GiB / `10.15.4.6` | OpenTelemetry gateway, Prometheus, Loki, Tempo, Grafana; telemetry on a powered SSD |
 | `hl-node-01` | Raspberry Pi 5, 16 GiB / `10.15.4.4` | Pocket ID, Mailrise, Homarr, Donetick, CommaFeed, Wallos |
 | `hl-node-02` | Framework / `10.15.4.5` | Immich, Mealie, Tuwunel, Forgejo, Foundry, Tangled Knot, Tranquil PDS; one Forgejo runner |
-| `hl-node-03` | Framework / `10.15.4.7` | Jellyfin, Kavita, Vikunja; one Forgejo runner |
+| `hl-node-03` | Framework / `10.15.4.7` | Jellyfin, Kavita, Vikunja, Print Farm Manager; one Forgejo runner |
 | `hl-node-04` | Framework / `10.15.4.9` | Deluge with Gluetun/port manager, Prowlarr, Radarr, Sonarr, Whisparr, SABnzbd, publication-manager; one Forgejo runner |
 
 Host identities are independent of their roles. Placement, addresses, permanent
@@ -254,6 +254,36 @@ database jobs retain the 90-minute threshold, and failures still alert separatel
 | Tangled Knot | Repositories and identity/metadata files need a coordinated export while writes are active. |
 | Foundry | Active worlds use LevelDB; native backups require unloading the world. Retain interruption until a verified alternative exists. |
 | Deluge | Session/torrent/fast-resume state needs a coordinated save with download state. The daily capture also stops its port manager, but not Gluetun. |
+
+### Print Farm Manager
+
+Print Farm Manager runs on `hl-node-03` and uses the existing host Tailscale
+daemon to advertise `svc:3dfarm` on HTTPS 443. After deployment and Tailscale
+approval, open **https://3dfarm.tailbc181.ts.net**. Its HTTP listener is published
+only on `127.0.0.1:3030`; there is no public ingress or separate proxy identity.
+The upstream image is digest-pinned (the registry currently publishes only
+`latest` and `edge`, not version tags).
+
+**There is no application authentication.** Anyone allowed to reach the service
+can control printers and retrieve printer credentials. Restrict client access
+to trusted operators in Tailscale grants; host approval alone does not do this.
+Enter printer IPs and credentials in the app, not in Nix. The node must be able
+to reach each printer's API/MQTT/file-transfer ports through the LAN firewall.
+
+State lives in `/var/lib/print-farm-manager`: `data/farm.db` contains the farm
+configuration, credentials and job history; `gcode/` contains uploaded files.
+The hourly `print-farm-manager-state` backup uses the SQLite backup API and
+integrity checks without stopping the app. G-code files are copied separately,
+so they are not atomic with the database. Take a coordinated stopped-service
+backup before migrations or when an exact database/file recovery point is needed.
+Restoring can resume the scheduler: isolate printer access and review pending
+jobs before reconnecting a restored farm.
+
+After deployment, check `podman-print-farm-manager.service` and
+`tailscale-service-3dfarm.service`, verify HTTPS from an authorized client,
+and run the backup job plus a `fleet-restore print-farm-manager-state
+--snapshot latest --rehearsal`. A rehearsal validates the payload without
+overwriting the running farm; it is not an end-to-end printer test.
 
 ## Updating versions
 

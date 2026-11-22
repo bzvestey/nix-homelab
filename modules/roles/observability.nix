@@ -370,6 +370,9 @@ in
         before = map (unit: "${unit}.service") guardedUnits;
         requiredBy = map (unit: "${unit}.service") guardedUnits;
         serviceConfig.Type = "oneshot";
+        # Initialize before writers start, not again when one backend restarts
+        # while the others mutate their files. BindsTo invalidates this on unmount.
+        serviceConfig.RemainAfterExit = true;
         script = ''
           ${pkgs.util-linux}/bin/mountpoint -q ${stateRoot}
           device=$(${pkgs.util-linux}/bin/findmnt -n -o SOURCE -M ${stateRoot})

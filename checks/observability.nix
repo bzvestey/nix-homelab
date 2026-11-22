@@ -170,11 +170,13 @@ pkgs.testers.runNixOSTest {
         status, _ = machine.execute(f"curl -fsS http://127.0.0.1:3200/api/traces/{trace_id}")
         retained += int(status == 0)
     assert 0 < retained < 40, f"ordinary sampling retained {retained}/40"
+    quota_started = machine.succeed("systemctl show telemetry-quotas.service -p ExecMainStartTimestampMonotonic --value").strip()
     machine.succeed("systemctl stop loki.service; timeout 2 curl -fsS -H 'Content-Type: application/json' --data '" + log_payload + "' http://127.0.0.1:4320/v1/logs")
     machine.succeed("systemctl is-active otel-gateway.service; curl -fsS http://127.0.0.1:9090/-/ready")
     machine.wait_until_succeeds("curl -fsS http://127.0.0.1:8889/metrics | awk '/^otelcol_exporter_send_failed_log_records([{ ]|$)/ && $NF > 0 { found=1 } END { exit !found }'", timeout=45)
     machine.succeed("systemctl start loki.service")
     machine.wait_for_unit("loki.service")
+    assert machine.succeed("systemctl show telemetry-quotas.service -p ExecMainStartTimestampMonotonic --value").strip() == quota_started, "Restarting Loki must not rescan live backend files"
     auth = "admin:" + machine.succeed("cat /var/lib/telemetry/grafana/admin-password").strip()
     machine.wait_until_succeeds(f"curl --connect-timeout 1 --max-time 3 -fsS -u '{auth}' http://127.0.0.1:3000/dashboard/api/user | jq -e '.login == \"admin\"'", timeout=30)
     machine.fail("curl -fsS http://127.0.0.1:3000/dashboard/api/datasources")
@@ -244,5 +246,14 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl stop var-lib-telemetry.mount")
     for unit in ["prometheus", "loki", "tempo", "grafana", "otel-gateway"]:
         machine.wait_until_fails(f"systemctl is-active {unit}.service")
+    machine.fail("systemctl is-active telemetry-quotas.service")
+    mount_telemetry("/dev/disk/by-label/telemetry")
+    # A new mount must be validated again, not reuse the previous success.
+    machine.succeed("mkdir -p /var/lib/telemetry/loki/remount-wrong-project; ${pkgs.e2fsprogs}/bin/chattr -p 9999 /var/lib/telemetry/loki/remount-wrong-project")
+    machine.fail("systemctl start loki.service")
+    machine.succeed("test $(systemctl show telemetry-quotas.service -p ExecMainStatus --value) -eq 1")
+    machine.succeed("rm -rf /var/lib/telemetry/loki/remount-wrong-project; systemctl reset-failed; systemctl start loki.service")
+    machine.wait_for_unit("loki.service")
+    assert machine.succeed("systemctl show telemetry-quotas.service -p ExecMainStartTimestampMonotonic --value").strip() != quota_started
   '';
 }

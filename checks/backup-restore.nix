@@ -216,9 +216,13 @@ let
       {
         networking.hostName = "backup-test";
         system.stateVersion = "26.05";
-        services.tailscale.enable = true;
-        services.fleet.audiobookshelf.enable = true;
-        services.fleet.wallos.enable = true;
+        services = {
+          tailscale.enable = true;
+          fleet = {
+            audiobookshelf.enable = true;
+            wallos.enable = true;
+          };
+        };
         fleet.backup = {
           repositoryFile = "/run/credentials/repository";
           passwordFile = "/run/credentials/password";

@@ -17,6 +17,11 @@ let
           type = lib.types.nonEmptyListOf (lib.types.strMatching "^/.*");
           description = "Restore destinations whose ownership and modes are managed.";
         };
+        restorePreservePaths = lib.mkOption {
+          type = lib.types.listOf (lib.types.strMatching "^[A-Za-z0-9][A-Za-z0-9._/-]*$");
+          default = [ ];
+          description = "Paths relative to each restore destination to skip during ownership and mode normalization.";
+        };
         requiredPaths = lib.mkOption {
           type = lib.types.nonEmptyListOf (lib.types.strMatching "^[A-Za-z0-9][A-Za-z0-9._/-]*$");
           description = "Relative regular files or non-empty directories required in the staged payload.";

@@ -209,10 +209,15 @@ let
     modules = [
       ../modules/fleet/backup.nix
       ../modules/fleet/ingress.nix
+      ../modules/fleet/storage.nix
+      ../modules/fleet/tailscale-services.nix
+      ../modules/services/audiobookshelf
       ../modules/services/wallos
       {
         networking.hostName = "backup-test";
         system.stateVersion = "26.05";
+        services.tailscale.enable = true;
+        services.fleet.audiobookshelf.enable = true;
         services.fleet.wallos.enable = true;
         fleet.backup = {
           repositoryFile = "/run/credentials/repository";
@@ -222,7 +227,21 @@ let
       }
     ];
   };
+  audiobookshelfJob = evaluated.config.fleet.backup.jobs.audiobookshelf-state;
   realJobs = {
+    audiobookshelf-state = audiobookshelfJob // {
+      paths = [ "${root}/audiobookshelf" ];
+      createCommand =
+        pkgs.lib.replaceStrings
+          [ "/var/lib/audiobookshelf" "${pkgs.systemd}/bin/systemctl" ]
+          [ "${root}/audiobookshelf" "${pkgs.coreutils}/bin/true" ]
+          audiobookshelfJob.createCommand;
+      restoreCommand =
+        pkgs.lib.replaceStrings [ "/var/lib/audiobookshelf" ] [ "${root}/audiobookshelf" ]
+          audiobookshelfJob.restoreCommand;
+      serviceUnits = [ ];
+      healthCheckCommand = "true";
+    };
     alpha = jobs.files // {
       paths = [ "${root}/real-target-alpha" ];
       createCommand = "cp -a ${root}/real-source-alpha/. $FLEET_BACKUP_STAGING_DIR/";
@@ -266,6 +285,15 @@ let
     stateDirectory = "${root}/real-state";
     metricsDirectory = "${root}/real-metrics";
     cgroupRoot = "${root}/cgroup";
+    chownCommand = toString (
+      pkgs.writeShellScript "fixture-chown-audiobookshelf" ''
+        # The unprivileged builder can't chown to the app's UID. Reject walks
+        # that would reach upload staging, including recursive chown of its parent.
+        for arg in "$@"; do
+          case "$arg" in -R|*/metadata/tmp|*/metadata/tmp/*) exit 1;; esac
+        done
+      ''
+    );
   };
 in
 pkgs.runCommand "backup-restore-tests"
@@ -292,6 +320,46 @@ pkgs.runCommand "backup-restore-tests"
         }
         cmp ${root}/wallos/db/setup_token.db ${root}/wallos-staging/state/db/setup_token.db
         test "$(${pkgs.sqlite}/bin/sqlite3 ${root}/wallos-staging/state/db/wallos.db 'SELECT value FROM fixture;')" = 37
+
+        # The upload backlog is neither captured nor replaced, even by an older snapshot.
+        abs=${root}/audiobookshelf
+        abs_staging=${root}/audiobookshelf-staging
+        mkdir -p ${root}/real-repo ${root}/external-cache
+        printf %s ${root}/real-repo >${root}/real-repository
+        printf secret >${root}/real-password
+        export RESTIC_REPOSITORY=${root}/real-repo RESTIC_PASSWORD_FILE=${root}/real-password RESTIC_CACHE_DIR=${root}/external-cache
+        ${pkgs.restic}/bin/restic init
+        mkdir -p "$abs/config" "$abs/metadata/tmp" "$abs/metadata/items" "$abs_staging"
+        ${pkgs.sqlite}/bin/sqlite3 "$abs/config/absdatabase.sqlite" 'CREATE TABLE fixture(value); INSERT INTO fixture VALUES (37);'
+        printf cover > "$abs/metadata/items/cover"
+        printf unfinished-upload > "$abs/metadata/tmp/file"
+        chmod 0755 "$abs/metadata/tmp"
+        chmod 0644 "$abs/metadata/tmp/file" "$abs/metadata/items/cover"
+        ln "$abs/metadata/tmp/file" ${root}/upload-recovery-link
+        inode=$(stat -c %i "$abs/metadata/tmp/file")
+        ${realTools}/bin/fleet-backup-run audiobookshelf-state
+        cp -a ${root}/real-state/audiobookshelf-state/last-good/. "$abs_staging/"
+        test ! -e "$abs_staging/state/metadata/tmp" || { echo 'Backup captured upload staging'; exit 1; }
+        cmp "$abs/metadata/items/cover" "$abs_staging/state/metadata/items/cover"
+        mkdir -p "$abs_staging/state/metadata/tmp"
+        printf old-upload > "$abs_staging/state/metadata/tmp/file"
+        printf archive-only > "$abs_staging/state/metadata/tmp/archive-only"
+        tar -C "$abs_staging" -cf "$abs_staging/../legacy-abs.tar" .
+        legacy_id=$(${pkgs.restic}/bin/restic backup --stdin --stdin-filename fleet-payload.tar --tag fleet-job=audiobookshelf-state --json < "$abs_staging/../legacy-abs.tar" | ${pkgs.jq}/bin/jq -er 'select(.message_type == "summary") | .snapshot_id')
+        printf stale > "$abs/metadata/items/stale"
+        printf damaged > "$abs/metadata/items/cover"
+        ${pkgs.sqlite}/bin/sqlite3 "$abs/config/absdatabase.sqlite" 'UPDATE fixture SET value=83;'
+        ${realTools}/bin/fleet-restore audiobookshelf-state --snapshot "$legacy_id" --force
+        test "$(cat "$abs/metadata/tmp/file")" = unfinished-upload
+        test "$(stat -c %i "$abs/metadata/tmp/file")" = "$inode"
+        test "$(stat -c %i ${root}/upload-recovery-link)" = "$inode"
+        test "$(stat -c %a ${root}/upload-recovery-link)" = 644 || { echo 'Restore changed upload file mode'; exit 1; }
+        test "$(stat -c %a "$abs/metadata/tmp")" = 755
+        test ! -e "$abs/metadata/tmp/archive-only"
+        test ! -e "$abs/metadata/items/stale"
+        test "$(cat "$abs/metadata/items/cover")" = cover
+        test "$(stat -c %a "$abs/metadata/items/cover")" = 600
+        test "$(${pkgs.sqlite}/bin/sqlite3 "$abs/config/absdatabase.sqlite" 'SELECT value FROM fixture;')" = 37
 
         mkdir -p ${root}/{source,target,database,state,metrics}
         printf original >${root}/source/data
@@ -465,11 +533,6 @@ pkgs.runCommand "backup-restore-tests"
         printf beta >${root}/real-source-beta/payload/data
         printf metadata >"${root}/real-source-alpha/payload/Studio Comet (été) & friends.json"
         chmod 0641 ${root}/real-source-alpha/payload/data
-        printf %s ${root}/real-repo >${root}/real-repository
-        printf secret >${root}/real-password
-        mkdir -p ${root}/external-cache
-        export RESTIC_REPOSITORY=${root}/real-repo RESTIC_PASSWORD_FILE=${root}/real-password RESTIC_CACHE_DIR=${root}/external-cache
-        ${pkgs.restic}/bin/restic init
         ${realTools}/bin/fleet-backup-run alpha
         alpha_id=$(${pkgs.restic}/bin/restic snapshots --json --tag fleet-job=alpha | ${pkgs.jq}/bin/jq -r '.[0].id')
         ${realTools}/bin/fleet-backup-run beta

@@ -197,13 +197,19 @@ before v1.94 may need route acceptance; do not alter unrelated routing globally.
 
 ## Backups, recovery, and rollback
 
-`chaptarr-state` and `audiobookshelf-state` use full stopped-state captures daily
+`chaptarr-state` and `audiobookshelf-state` use stopped-state captures daily
 at 06:00 America/Los_Angeles, so brief application interruptions are expected.
 Only previously active units restart. Captures include local credentials,
 database state, covers, and metadata, but not NAS media/downloads. Chaptarr uses
 the fleet default 1 GiB payload limit; Audiobookshelf has 4 GiB for metadata
 growth. Review measured sizes as the library grows. Restore validates SQLite
 integrity and restores 1000:1000 ownership, 0600 files, and 0700 directories.
+
+Audiobookshelf skips `metadata/tmp` (multipart upload staging) in both backup
+and restore. A restore neither replaces live uploads from an older snapshot
+nor changes their ownership or permissions. The staging files need a separate
+verified copy if they must survive loss of this host; the existing local hard
+links are not one.
 
 Run `fleet-restore chaptarr-state --rehearsal` on hl-node-04 and
 `fleet-restore audiobookshelf-state --rehearsal` on hl-node-03 before declaring

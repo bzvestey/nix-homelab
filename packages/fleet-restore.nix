@@ -31,7 +31,9 @@ let
     && lib.all (part: part != "." && part != "..") (lib.splitString "/" path);
   definitionsValid =
     lib.all validName names
-    && lib.all (job: lib.all validRelative job.requiredPaths) (builtins.attrValues jobs);
+    && lib.all (job: lib.all validRelative (job.requiredPaths ++ (job.restorePreservePaths or [ ]))) (
+      builtins.attrValues jobs
+    );
   runtimeInputs = [
     bash
     coreutils
@@ -312,6 +314,7 @@ let
     health_command=${lib.escapeShellArg job.healthCheckCommand}
     required_paths=(${lib.concatMapStringsSep " " lib.escapeShellArg job.requiredPaths})
     paths=(${lib.concatMapStringsSep " " lib.escapeShellArg job.paths})
+    preserve_paths=(${lib.concatMapStringsSep " " lib.escapeShellArg (job.restorePreservePaths or [ ])})
     units=(${lib.concatMapStringsSep " " lib.escapeShellArg job.serviceUnits})
     owner=${lib.escapeShellArg job.owner}
     group=${lib.escapeShellArg job.group}
@@ -494,7 +497,19 @@ let
       for unit in "''${units[@]}"; do systemctl stop "$unit"; stopped+=("$unit"); done
       mutation_started=1
       bash -euo pipefail -c "$restore_command"
-      for path in "''${paths[@]}"; do ${chownCommand} -R "$owner:$group" "$path"; find "$path" -type d -exec chmod "$directory_mode" {} +; find "$path" -type f -exec chmod "$mode" {} +; done
+      for path in "''${paths[@]}"; do
+        prune=()
+        if [ "''${#preserve_paths[@]}" -eq 0 ]; then
+          ${chownCommand} -R "$owner:$group" "$path"
+        else
+          for relative in "''${preserve_paths[@]}"; do
+            prune+=(-path "''${path%/}/$relative" -prune -o)
+          done
+          find "$path" "''${prune[@]}" -exec ${chownCommand} -h "$owner:$group" {} +
+        fi
+        find "$path" "''${prune[@]}" -type d -exec chmod "$directory_mode" {} +
+        find "$path" "''${prune[@]}" -type f -exec chmod "$mode" {} +
+      done
       for ((i=''${#stopped[@]}-1; i>=0; i--)); do systemctl start "''${stopped[$i]}"; done
       bash -euo pipefail -c "$health_command"
       result=1
@@ -502,7 +517,7 @@ let
   };
 in
 assert lib.assertMsg definitionsValid
-  "fleet backup job names and requiredPaths must use the conservative safe grammar";
+  "fleet backup job names and relative paths must use the conservative safe grammar";
 symlinkJoin {
   name = "fleet-backup-tools";
   paths = [

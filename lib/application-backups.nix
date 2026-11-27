@@ -52,6 +52,7 @@ rec {
       group ? "root",
       serviceUnit ? "podman-${name}.service",
       exclude ? [ ],
+      restorePreservePaths ? [ ],
       sqliteDatabases ? [ ],
       online ? sqliteDatabases != [ ],
       healthCheckCommand,
@@ -62,7 +63,9 @@ rec {
         lib.concatMapStringsSep "\n" (database: ''
           test "$(${pkgs.sqlite}/bin/sqlite3 -readonly "${directory}/state/${database}" 'PRAGMA integrity_check;')" = ok
         '') sqliteDatabases;
-      exclusions = exclude ++ map (database: "/${database}*") sqliteDatabases;
+      preserved = map (relative: "/${relative}") restorePreservePaths;
+      skipped = exclude ++ preserved;
+      exclusions = skipped ++ map (database: "/${database}*") sqliteDatabases;
     in
     {
       frequency = if online then "daily" else "*-*-* 06:00:00 America/Los_Angeles";
@@ -102,22 +105,41 @@ rec {
           else
             ''
               ${
-                if exclude == [ ] then
+                if skipped == [ ] then
                   "${pkgs.coreutils}/bin/cp -a --no-preserve=links ${lib.escapeShellArg path}"
                 else
                   "${pkgs.rsync}/bin/rsync -a ${
-                    lib.escapeShellArgs (map (pattern: "--exclude=${pattern}") exclude)
+                    lib.escapeShellArgs (map (pattern: "--exclude=${pattern}") skipped)
                   } -- ${lib.escapeShellArg "${path}/"}"
               } "$FLEET_BACKUP_STAGING_DIR/state"
             ''
         );
       rehearsalCommand = validate "$FLEET_RESTORE_SOURCE_DIR";
-      restoreCommand = validate "$FLEET_RESTORE_SOURCE_DIR" + ''
-        ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg path}
-        ${pkgs.findutils}/bin/find ${lib.escapeShellArg path} -mindepth 1 -maxdepth 1 -exec ${pkgs.coreutils}/bin/rm -rf -- {} +
-        ${pkgs.coreutils}/bin/cp -a "$FLEET_RESTORE_SOURCE_DIR/state/." ${lib.escapeShellArg path}
-      '';
-      inherit owner group healthCheckCommand;
+      restoreCommand =
+        validate "$FLEET_RESTORE_SOURCE_DIR"
+        + ''
+          ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg path}
+        ''
+        + (
+          if preserved != [ ] then
+            ''
+              # Exclusions both hide archived copies and protect live files from --delete.
+              ${pkgs.rsync}/bin/rsync -a --delete --ignore-times ${
+                lib.escapeShellArgs (map (pattern: "--exclude=${pattern}") preserved)
+              } -- "$FLEET_RESTORE_SOURCE_DIR/state/" ${lib.escapeShellArg "${path}/"}
+            ''
+          else
+            ''
+              ${pkgs.findutils}/bin/find ${lib.escapeShellArg path} -mindepth 1 -maxdepth 1 -exec ${pkgs.coreutils}/bin/rm -rf -- {} +
+              ${pkgs.coreutils}/bin/cp -a "$FLEET_RESTORE_SOURCE_DIR/state/." ${lib.escapeShellArg path}
+            ''
+        );
+      inherit
+        owner
+        group
+        healthCheckCommand
+        restorePreservePaths
+        ;
     };
   tailscaleIdentity =
     { name, healthCheckCommand }:

@@ -178,7 +178,8 @@ testPkgs.testers.runNixOSTest {
     for path in ["/var/lib/postgres-immich", "/var/lib/postgresql/18", "/var/lib/mealie", "/var/lib/tuwunel", "/var/cache/immich-ml"]:
         machine.fail(f"findmnt -n -T {path} -o FSTYPE | grep -q '^nfs'")
     for port in [8081, 8082]:
-        machine.wait_until_succeeds(f"curl -fsS http://127.0.0.1:{port}/metrics | grep -q '^# HELP'")
+        # Read the whole response so curl does not fail when grep finds an early match.
+        machine.wait_until_succeeds(f"curl -fsS http://127.0.0.1:{port}/metrics | grep '^# HELP' >/dev/null")
     settings = json.dumps({"newVersionCheck": {"enabled": False}, "oauth": {"enabled": False, "clientId": "restore-only-public-fixture"}, "server": {"externalDomain": "https://immich.tailbc181.ts.net"}})
     sql("immich", "INSERT INTO system_metadata (key,value) VALUES ('system-config','" + settings + "') ON CONFLICT (key) DO UPDATE SET value=excluded.value")
     def matrix_post(path, payload):

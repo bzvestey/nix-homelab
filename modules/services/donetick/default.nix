@@ -16,7 +16,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.donetick = {
-        image = "docker.io/donetick/donetick@sha256:fe6b04d496f315181c196bdf1fbea93d3525e105642c2d0b7a3e5dd7b53d3674";
+        image = "docker.io/donetick/donetick@sha256:cfe1875c9d04ea89b2e6a60f1a36b28c32661ff2d48c5b8e26dca265bb69d984";
         environmentFiles = [ group.environmentFiles.donetick ];
         environment = {
           TZ = "America/Los_Angeles";

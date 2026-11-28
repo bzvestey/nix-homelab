@@ -84,7 +84,7 @@ in
       backend = "podman";
       containers = {
         immich = {
-          image = "ghcr.io/immich-app/immich-server@sha256:485d546a2e31d6a8b4db8423fcba5c109de8c218d93410af115fd1ccfc4352a6";
+          image = "ghcr.io/immich-app/immich-server@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd";
           environmentFiles = [ cfg.environmentFile ];
           environment = {
             DB_HOSTNAME = "127.0.0.1";
@@ -101,7 +101,7 @@ in
           extraOptions = [ "--network=host" ];
         };
         immich-ml = {
-          image = "ghcr.io/immich-app/immich-machine-learning@sha256:5b28c9352c8374b8a1ed96fbdd8d6755fea6e43510ec43fdf6538aa02ea40f56";
+          image = "ghcr.io/immich-app/immich-machine-learning@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91";
           environment = {
             IMMICH_HOST = "127.0.0.1";
             TRANSFORMERS_CACHE = "/cache";

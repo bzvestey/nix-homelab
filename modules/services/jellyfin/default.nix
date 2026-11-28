@@ -22,7 +22,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.jellyfin = {
-        image = "ghcr.io/linuxserver/jellyfin@sha256:3894d9eae88418d3cf9ac6349392d2c4dad818365a59565d19edc38098897044";
+        image = "ghcr.io/linuxserver/jellyfin@sha256:1c60c32d1de1529cc58ea6c7879dd47f89d0d88082b085a66214243de3150b5c";
         ports = [ "127.0.0.1:8096:8096" ];
         environmentFiles = [ group.jellyfinEnvironmentFile ];
         environment = {

@@ -16,7 +16,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.commafeed = {
-        image = "docker.io/athou/commafeed@sha256:59b59cf87cc2ab4501dfbd05079db77b0e0a3454bd17974fb733431d866223ee";
+        image = "docker.io/athou/commafeed@sha256:7316411f57065f9aa9840bd431e4cdd29c922a02b321ee259ce1af7e59bde33b";
         environmentFiles = [ group.environmentFiles.commafeed ];
         environment.TZ = "America/Los_Angeles";
         volumes = [ "/var/lib/commafeed:/commafeed/data" ];

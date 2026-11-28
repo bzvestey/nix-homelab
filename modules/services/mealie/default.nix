@@ -82,7 +82,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.mealie = {
-        image = "ghcr.io/mealie-recipes/mealie@sha256:78eb28b8776d0bad40c5e605c72b3f4f5976793e491558c7dcbdfc04c835d4bc";
+        image = "ghcr.io/mealie-recipes/mealie@sha256:97e21ac96e9a8d1ee15aaf558ba3f14998936b9d6f334e40ebb4c6c2127dc12f";
         environmentFiles = [ cfg.environmentFile ];
         environment = {
           HOST = "127.0.0.1";

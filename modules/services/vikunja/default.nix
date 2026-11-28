@@ -44,7 +44,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.vikunja = {
-        image = "docker.io/vikunja/vikunja@sha256:f7dc8428d10aef17f3075886d3c1c022f566ec456f88985f02c137f4fc534576";
+        image = "docker.io/vikunja/vikunja@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3";
         environmentFiles = [ group.vikunjaEnvironmentFile ];
         environment = {
           VIKUNJA_DATABASE_TYPE = "postgres";

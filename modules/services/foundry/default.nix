@@ -53,7 +53,7 @@ in
       backend = "podman";
       containers.foundry = {
         # Foundry 14.369 requires Node >=24.13.1 and <25; restore licensed app separately.
-        image = "docker.io/library/node@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c";
+        image = "docker.io/library/node@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530";
         user = "1000:1000";
         cmd = [
           "node"

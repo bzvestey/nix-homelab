@@ -15,16 +15,16 @@ let
   images = {
     immich =
       image "ghcr.io/immich-app/immich-server"
-        "sha256:485d546a2e31d6a8b4db8423fcba5c109de8c218d93410af115fd1ccfc4352a6"
-        "sha256-Gh97R7pppFztt1wtw1kzSye7VaVbfpc4aSEVdvqUxsE=";
+        "sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd"
+        "sha256-m7eK6Dr8x4Y2EGCymA3x39Q6/D7x41WRlGZfxB5wuco=";
     immich-ml =
       image "ghcr.io/immich-app/immich-machine-learning"
-        "sha256:5b28c9352c8374b8a1ed96fbdd8d6755fea6e43510ec43fdf6538aa02ea40f56"
-        "sha256-iorczHf1sOYYATPWaL53RPLm6YRCDbakhLbLRpARWic=";
+        "sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91"
+        "sha256-NT4FQHHhjXIYCnaa9Mx9hAYq2uHKTnxn1w82sGTk4SA=";
     mealie =
       image "ghcr.io/mealie-recipes/mealie"
-        "sha256:78eb28b8776d0bad40c5e605c72b3f4f5976793e491558c7dcbdfc04c835d4bc"
-        "sha256-rRrAzersGYsRrcysSvHmD4D25VJHxMkHRuMx9bAD+/8=";
+        "sha256:97e21ac96e9a8d1ee15aaf558ba3f14998936b9d6f334e40ebb4c6c2127dc12f"
+        "sha256-bQHBrLtf+fUQCCekmpaGgfMBIYseCyVB41jONfsJBIw=";
     tuwunel =
       image "docker.io/jevolk/tuwunel"
         "sha256:0e86c6164d6c9f5b60291938eb61ad8395021c37fe58d47a963ea7edddbedaec"

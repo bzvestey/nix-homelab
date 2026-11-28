@@ -15,7 +15,7 @@ in
       backend = "podman";
       containers = {
         deluge = {
-          image = "docker.io/linuxserver/deluge@sha256:1dbf9663387f85bb5805fcb1418a246f877e01374bb2a6cd9e632c72fb2e1ebc";
+          image = "docker.io/linuxserver/deluge@sha256:52314116ba684ae5cdcbd380758be2a5f7cc866b4235f44ba7af8ff7c35c42b7";
           environmentFiles = [ "/run/secrets/deluge.env" ];
           environment = {
             PUID = "1000";

@@ -21,7 +21,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.kavita = {
-        image = "docker.io/linuxserver/kavita@sha256:34dddd2e79854772b788e5847f1702444b11118bbeabd0a5590f57e15346222b";
+        image = "docker.io/linuxserver/kavita@sha256:4634afda85a8d0303e6973174700f89814fe2b8dd9ebd4659d38a97294fff9b6";
         ports = [ "127.0.0.1:5000:5000" ];
         environmentFiles = [ group.kavitaEnvironmentFile ];
         environment = {

@@ -13,7 +13,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.whisparr = {
-        image = "ghcr.io/hotio/whisparr@sha256:6a56c01ac277e9706e75aacc0c4dd037a326cbf2d6f91faf31a738a81fdfab4f";
+        image = "ghcr.io/hotio/whisparr@sha256:28f969c1a3818a69151c18b19289ff94bedc64653cd094464bb8b25b937e1b19";
         environmentFiles = [ "/run/secrets/whisparr.env" ];
         environment = {
           PUID = "1000";

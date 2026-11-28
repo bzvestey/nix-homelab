@@ -13,7 +13,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.sonarr = {
-        image = "ghcr.io/linuxserver/sonarr@sha256:48e36b608b461273b9dae857725cd0561a127f2c694b687318f6d0c5ce63e5c9";
+        image = "ghcr.io/linuxserver/sonarr@sha256:5c943771636f8f13b833efc0eae81b9373737435a262503a29157842c052ed0b";
         environmentFiles = [ "/run/secrets/sonarr.env" ];
         environment = {
           PUID = "1000";

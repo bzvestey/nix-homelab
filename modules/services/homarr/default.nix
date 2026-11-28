@@ -17,7 +17,7 @@ in
       backend = "podman";
       containers.homarr = {
         # v2 migrates boards/widgets: retain a verified appdata backup for rollback.
-        image = "ghcr.io/homarr-labs/homarr@sha256:9421086c541f0e83057eaac7b6181c6d3044835227017bea9fc4d0fffee49aa6";
+        image = "ghcr.io/homarr-labs/homarr@sha256:d2be161def9e13933e5a0aa85c7bf61e414ac4595645a97d6e29e9efda6b3356";
         environmentFiles = [ group.environmentFiles.homarr ];
         environment = {
           TZ = "America/Los_Angeles";

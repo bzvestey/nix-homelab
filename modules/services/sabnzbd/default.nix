@@ -13,7 +13,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.sabnzbd = {
-        image = "ghcr.io/linuxserver/sabnzbd@sha256:a7cfba459929f73b83c98b476a845076dc72524af80b24fcb4200684e6b1b675";
+        image = "ghcr.io/linuxserver/sabnzbd@sha256:cc7abeeafa20dfba0637d30c60bc70b79656e427c60681cb411fd7b211a39435";
         environmentFiles = [ "/run/secrets/sabnzbd.env" ];
         environment = {
           PUID = "1000";

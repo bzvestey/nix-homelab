@@ -16,7 +16,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.wallos = {
-        image = "docker.io/bellamy/wallos@sha256:8873c2328e745c7ca8ff0e0f5508215219ec5c02a3469c0d8049602be2a2bca3";
+        image = "docker.io/bellamy/wallos@sha256:84c3b218e144a1292b2be6ad2f0b9d620277e860d307c3cfa5aff3ee629aae17";
         environmentFiles = [ group.environmentFiles.wallos ];
         environment = {
           TZ = "America/Los_Angeles";

@@ -15,6 +15,9 @@ let
     "sabnzbd"
     "publication-manager"
   ];
+  backupJob =
+    name:
+    config.fleet.backup.jobs.${if name == "whisparr" then "whisparr-v3-state" else "${name}-state"};
 in
 assert config.services.fleet.mediaAutomation.enable;
 assert lib.all (name: builtins.hasAttr name containers) apps;
@@ -54,7 +57,7 @@ assert builtins.elem "--authfile=/run/secrets/publication-manager-registry.json"
 assert lib.all (
   name:
   let
-    job = config.fleet.backup.jobs."${name}-state";
+    job = backupJob name;
   in
   job.frequency
   == (if builtins.elem name disruptive then "*-*-* 06:00:00 America/Los_Angeles" else "hourly")
@@ -91,7 +94,7 @@ assert lib.all
 assert lib.all (
   name:
   let
-    job = config.fleet.backup.jobs."${name}-state";
+    job = backupJob name;
   in
   job.owner == "1000"
   && job.group == "1000"
@@ -99,6 +102,9 @@ assert lib.all (
   && containers.${name}.environmentFiles == [ "/run/secrets/${name}.env" ]
   && (lib.hasInfix "systemctl stop" job.createCommand == builtins.elem name disruptive)
 ) apps;
+assert builtins.elem "/var/lib/media-automation/whisparr-v3:/config" containers.whisparr.volumes;
+assert (backupJob "whisparr").paths == [ "/var/lib/media-automation/whisparr-v3" ];
+assert config.fleet.backup.jobs.whisparr-state or null == null;
 # The stopped-source Sonarr archive measured about 1.58 GiB at migration.
 assert config.fleet.backup.jobs.sonarr-state.maxPayloadBytes >= 1698247656;
 assert lib.all (name: lib.hasInfix "@sha256:" containers.${name}.image) (

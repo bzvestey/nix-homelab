@@ -27,8 +27,8 @@ let
         "sha256-bQHBrLtf+fUQCCekmpaGgfMBIYseCyVB41jONfsJBIw=";
     tuwunel =
       image "docker.io/jevolk/tuwunel"
-        "sha256:0e86c6164d6c9f5b60291938eb61ad8395021c37fe58d47a963ea7edddbedaec"
-        "sha256-5jMDWOTu1PvsLX+cVdiPkHexoyp/Cp+RMxlnOGK02m8=";
+        "sha256:d63ce59869f341c09ee89e3a4e355147b18488f9293cc78bc9ab14ff2036f2b5"
+        "sha256-BBGBKWHnMpWd5RN54Y1YfzOnAkSrrGr12/TZEucB/X0=";
   };
   pg16 = import ../packages/immich-postgresql.nix { inherit pkgs; };
   tuwunelConfig = pkgs.writeText "tuwunel-fixture.toml" ''

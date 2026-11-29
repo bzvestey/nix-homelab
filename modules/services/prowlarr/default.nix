@@ -13,7 +13,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.prowlarr = {
-        image = "ghcr.io/linuxserver/prowlarr@sha256:6660787a99b2e58203539583663c973b48979fc00ff2cb78dc0ea17429e1f6ef";
+        image = "ghcr.io/linuxserver/prowlarr@sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48";
         environmentFiles = [ "/run/secrets/prowlarr.env" ];
         environment = {
           PUID = "1000";

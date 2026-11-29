@@ -13,7 +13,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.radarr = {
-        image = "ghcr.io/linuxserver/radarr@sha256:7a20f20de63706eee2ff6e4ac1f989a70c961f456aa47ccb6c78f2bb7657d9ae";
+        image = "ghcr.io/linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7";
         environmentFiles = [ "/run/secrets/radarr.env" ];
         environment = {
           PUID = "1000";

@@ -6,6 +6,8 @@
 }:
 let
   backups = import ../../../lib/application-backups.nix { inherit pkgs lib; };
+  # Eros cannot reuse the v2 database; leave the old directory intact for rollback.
+  stateDir = "/var/lib/media-automation/whisparr-v3";
 in
 {
   options.services.fleet.whisparr.enable = lib.mkEnableOption "Whisparr";
@@ -13,7 +15,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.whisparr = {
-        image = "ghcr.io/hotio/whisparr@sha256:28f969c1a3818a69151c18b19289ff94bedc64653cd094464bb8b25b937e1b19";
+        image = "ghcr.io/hotio/whisparr@sha256:155c22dba13552c02bc3b4843e8d70b0b999b987686b657b25e7fae4e05a5dae";
         environmentFiles = [ "/run/secrets/whisparr.env" ];
         environment = {
           PUID = "1000";
@@ -21,13 +23,13 @@ in
           TZ = "America/Los_Angeles";
         };
         volumes = [
-          "/var/lib/media-automation/whisparr:/config"
+          "${stateDir}:/config"
           "/mnt/bulk/videos:/videos"
         ];
         ports = [ "127.0.0.1:6969:6969" ];
       };
     };
-    systemd.tmpfiles.rules = [ "d /var/lib/media-automation/whisparr 0700 1000 1000 -" ];
+    systemd.tmpfiles.rules = [ "d ${stateDir} 0700 1000 1000 -" ];
     systemd.services.podman-whisparr.unitConfig.ConditionPathIsReadable = "/run/secrets/whisparr.env";
     fleet = {
       storage.nfsMounts.videos = {
@@ -42,12 +44,12 @@ in
           exposure = "tailnet";
         }
       ];
-      backup.jobs.whisparr-state =
+      backup.jobs.whisparr-v3-state =
         (backups.state {
-          name = "whisparr";
-          path = "/var/lib/media-automation/whisparr";
+          name = "whisparr-v3";
+          path = stateDir;
           sqliteDatabases = [
-            "whisparr2.db"
+            "whisparr3.db"
             "logs.db"
           ];
           exclude = [

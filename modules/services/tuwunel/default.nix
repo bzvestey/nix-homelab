@@ -28,7 +28,7 @@ in
     virtualisation.oci-containers = {
       backend = "podman";
       containers.tuwunel = {
-        image = "docker.io/jevolk/tuwunel@sha256:0e86c6164d6c9f5b60291938eb61ad8395021c37fe58d47a963ea7edddbedaec";
+        image = "docker.io/jevolk/tuwunel@sha256:d63ce59869f341c09ee89e3a4e355147b18488f9293cc78bc9ab14ff2036f2b5";
         environment = {
           TUWUNEL_CONFIG = "/etc/tuwunel.toml";
           TUWUNEL_PORT = "8008";

@@ -123,6 +123,9 @@ assert c.fleet.tailscaleServices.services.sure.upstream == "http://127.0.0.1:304
 assert lib.all (route: route.hostname != "sure.tailbc181.ts.net") c.fleet.ingress.routes;
 assert c.services.redis.servers.sure.bind == "127.0.0.1";
 assert !c.services.redis.servers.sure.openFirewall;
+assert lib.assertMsg (
+  lib.versions.major c.fleet.localPostgres.sure.package.version == "18"
+) "Sure must run PostgreSQL 18";
 assert jobs.sure-db.paths == [ "/var/lib/postgres-sure" ];
 assert builtins.elem "podman-sure-worker.service" jobs.sure-db.serviceUnits;
 assert builtins.elem "podman-sure-worker.service" jobs.sure-files.serviceUnits;

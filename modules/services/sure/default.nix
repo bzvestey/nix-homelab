@@ -6,6 +6,7 @@
 }:
 let
   backups = import ../../../lib/application-backups.nix { inherit pkgs lib; };
+  postgres = pkgs.postgresql_18;
   environmentFile = "/run/secrets/sure-env";
   health = "${pkgs.curl}/bin/curl --fail --max-time 10 --retry 90 --retry-all-errors --retry-delay 2 http://127.0.0.1:3040/up";
   units = [
@@ -100,7 +101,7 @@ in
     fleet = {
       preparedApplications.existingSecretPaths = [ environmentFile ];
       localPostgres.sure = {
-        package = pkgs.postgresql_16;
+        package = postgres;
         port = 5435;
         inherit environmentFile;
         initializeSQL = ''
@@ -118,7 +119,7 @@ in
         sure-db =
           (backups.database {
             name = "sure";
-            package = pkgs.postgresql_16;
+            package = postgres;
             user = "postgres-sure";
             socket = "/run/postgres-sure";
             port = 5435;
